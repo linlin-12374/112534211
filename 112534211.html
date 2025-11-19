@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-TW">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>不想上課小遊戲</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+      height: 100%;
+      overflow: hidden;
+    }
+    
+    html {
+      height: 100%;
+    }
+    
+    #game-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    #menu-screen {
+      text-align: center;
+      padding: 40px;
+    }
+    
+    #menu-screen h1 {
+      font-size: 48px;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    #menu-screen p {
+      font-size: 18px;
+      margin-bottom: 30px;
+      line-height: 1.6;
+    }
+    
+    #difficulty-selector {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+    
+    .difficulty-btn {
+      padding: 15px 30px;
+      font-size: 20px;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: bold;
+    }
+    
+    .difficulty-btn:hover {
+      transform: scale(1.05);
+    }
+    
+    .difficulty-btn.selected {
+      border-color: #2c3e50;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+    
+    #start-button {
+      padding: 15px 40px;
+      font-size: 24px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: bold;
+    }
+    
+    #start-button:hover {
+      transform: scale(1.05);
+    }
+    
+    #game-screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    
+    #game-area {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #player {
+      width: 60px;
+      height: 60px;
+      position: absolute;
+      cursor: pointer;
+      transition: all 0.1s;
+      font-size: 50px;
+      user-select: none;
+    }
+    
+    .teacher {
+      width: 50px;
+      height: 50px;
+      position: absolute;
+      font-size: 40px;
+      user-select: none;
+    }
+    
+    #score-board {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      padding: 15px 25px;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: bold;
+      z-index: 100;
+    }
+    
+    #difficulty-display {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 100;
+    }
+    
+    #game-over {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      padding: 40px;
+      border-radius: 20px;
+      z-index: 200;
+    }
+    
+    #game-over h2 {
+      font-size: 36px;
+      margin-bottom: 15px;
+    }
+    
+    #game-over p {
+      font-size: 24px;
+      margin-bottom: 15px;
+    }
+    
+    #rank-display {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 25px;
+      padding: 15px 30px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+    
+    #restart-button {
+      padding: 12px 35px;
+      font-size: 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    
+    #restart-button:hover {
+      transform: scale(1.05);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="game-container">
+   <div id="menu-screen">
+    <h1 id="game-title">😴 不想上課小遊戲 😴</h1>
+    <p id="instructions">用滑鼠移動學生，躲避老師的點名！<br>
+     撐越久分數越高！</p>
+    <div id="difficulty-selector"><button class="difficulty-btn selected" data-difficulty="easy" id="easy-btn"> 🌱 <span id="easy-text">簡單</span> </button> <button class="difficulty-btn" data-difficulty="normal" id="normal-btn"> ⚡ <span id="normal-text">普通</span> </button> <button class="difficulty-btn" data-difficulty="hard" id="hard-btn"> 🔥 <span id="hard-text">困難</span> </button>
+    </div><button id="start-button">開始遊戲</button>
+   </div>
+   <div id="game-screen">
+    <div id="score-board">
+     分數: <span id="score">0</span>
+    </div>
+    <div id="difficulty-display"></div>
+    <div id="game-area">
+     <div id="player">
+      😎
+     </div>
+    </div>
+    <div id="game-over">
+     <h2>被抓到了！ 😱</h2>
+     <p>最終分數: <span id="final-score">0</span></p>
+     <div id="rank-display"></div><button id="restart-button">再玩一次</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: "#87CEEB",
+      surface_color: "#ffffff",
+      text_color: "#2c3e50",
+      primary_button_color: "#4CAF50",
+      secondary_button_color: "#ff9800",
+      game_title: "😴 不想上課小遊戲 😴",
+      start_button_text: "開始遊戲",
+      instructions_text: "用滑鼠移動學生，躲避老師的點名！\n撐越久分數越高！",
+      easy_text: "���單",
+      normal_text: "普通",
+      hard_text: "困難"
+    };
+
+    let selectedDifficulty = 'easy';
+    
+    const difficultySettings = {
+      easy: { speed: 1.5, spawnRate: 2500, name: '🌱 簡單模式' },
+      normal: { speed: 2.5, spawnRate: 1800, name: '⚡ 普通模式' },
+      hard: { speed: 3.5, spawnRate: 1200, name: '🔥 困難模式' }
+    };
+
+    let gameState = {
+      isPlaying: false,
+      score: 0,
+      teachers: [],
+      teacherSpeed: 2,
+      spawnRate: 2000
+    };
+
+    let gameLoop;
+    let spawnInterval;
+
+    async function onConfigChange(config) {
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryButtonColor = config.primary_button_color || defaultConfig.primary_button_color;
+      const secondaryButtonColor = config.secondary_button_color || defaultConfig.secondary_button_color;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = "'Microsoft JhengHei', 'PingFang TC', sans-serif";
+
+      document.body.style.background = bgColor;
+      document.getElementById('game-container').style.fontFamily = customFont ? `${customFont}, ${baseFontStack}` : baseFontStack;
+      
+      const gameTitle = document.getElementById('game-title');
+      gameTitle.textContent = config.game_title || defaultConfig.game_title;
+      gameTitle.style.color = textColor;
+      if (baseSize) gameTitle.style.fontSize = `${baseSize * 3}px`;
+      
+      const instructions = document.getElementById('instructions');
+      instructions.textContent = config.instructions_text || defaultConfig.instructions_text;
+      instructions.style.color = textColor;
+      if (baseSize) instructions.style.fontSize = `${baseSize * 1.125}px`;
+      
+      document.getElementById('easy-text').textContent = config.easy_text || defaultConfig.easy_text;
+      document.getElementById('normal-text').textContent = config.normal_text || defaultConfig.normal_text;
+      document.getElementById('hard-text').textContent = config.hard_text || defaultConfig.hard_text;
+      
+      const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+      difficultyBtns.forEach(btn => {
+        btn.style.background = surfaceColor;
+        btn.style.color = textColor;
+        if (baseSize) btn.style.fontSize = `${baseSize * 1.25}px`;
+      });
+      
+      const startButton = document.getElementById('start-button');
+      startButton.textContent = config.start_button_text || defaultConfig.start_button_text;
+      startButton.style.background = primaryButtonColor;
+      startButton.style.color = surfaceColor;
+      if (baseSize) startButton.style.fontSize = `${baseSize * 1.5}px`;
+      
+      const scoreBoard = document.getElementById('score-board');
+      scoreBoard.style.background = surfaceColor;
+      scoreBoard.style.color = textColor;
+      if (baseSize) scoreBoard.style.fontSize = `${baseSize * 1.25}px`;
+      
+      const difficultyDisplay = document.getElementById('difficulty-display');
+      difficultyDisplay.style.background = surfaceColor;
+      difficultyDisplay.style.color = textColor;
+      if (baseSize) difficultyDisplay.style.fontSize = `${baseSize * 1.125}px`;
+      
+      const gameOver = document.getElementById('game-over');
+      gameOver.style.background = surfaceColor;
+      gameOver.style.color = textColor;
+      
+      const restartButton = document.getElementById('restart-button');
+      restartButton.style.background = secondaryButtonColor;
+      restartButton.style.color = surfaceColor;
+      if (baseSize) restartButton.style.fontSize = `${baseSize * 1.25}px`;
+    }
+
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedDifficulty = btn.dataset.difficulty;
+      });
+    });
+
+    function startGame() {
+      document.getElementById('menu-screen').style.display = 'none';
+      document.getElementById('game-screen').style.display = 'block';
+      document.getElementById('game-over').style.display = 'none';
+      
+      const difficulty = difficultySettings[selectedDifficulty];
+      gameState.isPlaying = true;
+      gameState.score = 0;
+      gameState.teachers = [];
+      gameState.teacherSpeed = difficulty.speed;
+      gameState.spawnRate = difficulty.spawnRate;
+      
+      document.getElementById('score').textContent = '0';
+      document.getElementById('difficulty-display').textContent = difficulty.name;
+      
+      const gameArea = document.getElementById('game-area');
+      gameArea.querySelectorAll('.teacher').forEach(t => t.remove());
+      
+      gameLoop = setInterval(updateGame, 20);
+      spawnInterval = setInterval(spawnTeacher, gameState.spawnRate);
+    }
+
+    function spawnTeacher() {
+      if (!gameState.isPlaying) return;
+      
+      const teacher = document.createElement('div');
+      teacher.className = 'teacher';
+      teacher.textContent = '👨‍🏫';
+      
+      const side = Math.floor(Math.random() * 4);
+      const gameArea = document.getElementById('game-area');
+      const areaWidth = gameArea.offsetWidth;
+      const areaHeight = gameArea.offsetHeight;
+      
+      if (side === 0) {
+        teacher.style.left = Math.random() * areaWidth + 'px';
+        teacher.style.top = '-50px';
+      } else if (side === 1) {
+        teacher.style.left = areaWidth + 'px';
+        teacher.style.top = Math.random() * areaHeight + 'px';
+      } else if (side === 2) {
+        teacher.style.left = Math.random() * areaWidth + 'px';
+        teacher.style.top = areaHeight + 'px';
+      } else {
+        teacher.style.left = '-50px';
+        teacher.style.top = Math.random() * areaHeight + 'px';
+      }
+      
+      gameArea.appendChild(teacher);
+      const teacherObj = {
+        element: teacher,
+        x: parseFloat(teacher.style.left),
+        y: parseFloat(teacher.style.top),
+        spawnTime: Date.now()
+      };
+      gameState.teachers.push(teacherObj);
+      
+      // 5秒後自動移除老師
+      setTimeout(() => {
+        if (teacher.parentNode) {
+          teacher.remove();
+          const index = gameState.teachers.indexOf(teacherObj);
+          if (index > -1) {
+            gameState.teachers.splice(index, 1);
+          }
+        }
+      }, 5000);
+    }
+
+    function updateGame() {
+      if (!gameState.isPlaying) return;
+      
+      gameState.score += 1;
+      document.getElementById('score').textContent = Math.floor(gameState.score / 50);
+      
+      if (gameState.score % 500 === 0) {
+        gameState.teacherSpeed += 0.3;
+      }
+      
+      const player = document.getElementById('player');
+      const playerRect = player.getBoundingClientRect();
+      const playerCenterX = playerRect.left + playerRect.width / 2;
+      const playerCenterY = playerRect.top + playerRect.height / 2;
+      
+      gameState.teachers.forEach((teacher, index) => {
+        const dx = playerCenterX - (teacher.x + 25);
+        const dy = playerCenterY - (teacher.y + 25);
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        teacher.x += (dx / distance) * gameState.teacherSpeed;
+        teacher.y += (dy / distance) * gameState.teacherSpeed;
+        
+        teacher.element.style.left = teacher.x + 'px';
+        teacher.element.style.top = teacher.y + 'px';
+        
+        const teacherRect = teacher.element.getBoundingClientRect();
+        if (distance < 40) {
+          endGame();
+        }
+      });
+    }
+
+    function getRank(score) {
+      if (score >= 100) return { name: '翹課大師 🏆', color: '#FFD700', emoji: '👑' };
+      if (score >= 80) return { name: '逃課高手 ⭐', color: '#FF6B6B', emoji: '🔥' };
+      if (score >= 60) return { name: '躲避專家 ��', color: '#4ECDC4', emoji: '💪' };
+      if (score >= 40) return { name: '熟練學生 👍', color: '#95E1D3', emoji: '👍' };
+      if (score >= 20) return { name: '���學者 📚', color: '#A8E6CF', emoji: '📚' };
+      return { name: '新手上路 🌱', color: '#C7CEEA', emoji: '🌱' };
+    }
+
+    function endGame() {
+      gameState.isPlaying = false;
+      clearInterval(gameLoop);
+      clearInterval(spawnInterval);
+      
+      const finalScore = Math.floor(gameState.score / 50);
+      document.getElementById('final-score').textContent = finalScore;
+      
+      const rank = getRank(finalScore);
+      const rankDisplay = document.getElementById('rank-display');
+      rankDisplay.textContent = `${rank.emoji} ${rank.name}`;
+      rankDisplay.style.backgroundColor = rank.color;
+      rankDisplay.style.color = '#ffffff';
+      
+      document.getElementById('game-over').style.display = 'block';
+    }
+
+    document.getElementById('game-area').addEventListener('mousemove', (e) => {
+      if (!gameState.isPlaying) return;
+      
+      const player = document.getElementById('player');
+      const gameArea = document.getElementById('game-area');
+      const rect = gameArea.getBoundingClientRect();
+      
+      let x = e.clientX - rect.left - 30;
+      let y = e.clientY - rect.top - 30;
+      
+      x = Math.max(0, Math.min(x, rect.width - 60));
+      y = Math.max(0, Math.min(y, rect.height - 60));
+      
+      player.style.left = x + 'px';
+      player.style.top = y + 'px';
+    });
+
+    document.getElementById('start-button').addEventListener('click', startGame);
+    document.getElementById('restart-button').addEventListener('click', startGame);
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_button_color || defaultConfig.primary_button_color,
+              set: (value) => {
+                config.primary_button_color = value;
+                window.elementSdk.setConfig({ primary_button_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_button_color || defaultConfig.secondary_button_color,
+              set: (value) => {
+                config.secondary_button_color = value;
+                window.elementSdk.setConfig({ secondary_button_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+          ["instructions_text", config.instructions_text || defaultConfig.instructions_text],
+          ["easy_text", config.easy_text || defaultConfig.easy_text],
+          ["normal_text", config.normal_text || defaultConfig.normal_text],
+          ["hard_text", config.hard_text || defaultConfig.hard_text]
+        ])
+      });
+    }
+
+    onConfigChange(defaultConfig);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a0e22ea87fc6e87',t:'MTc2MzUzODgzMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
